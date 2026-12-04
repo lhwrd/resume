@@ -1,7 +1,6 @@
 {
-  // Use IntelliSense to learn about possible attributes.
-  // Hover to view descriptions of existing attributes.
-  // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+  // RenderCV resolves relative output paths against the YAML file's folder,
+  // so outputs use ${workspaceFolder} to land in the same places CI uses.
   "version": "0.2.0",
   "configurations": [
     {
@@ -11,11 +10,11 @@
       "module": "rendercv",
       "args": [
         "render",
-        "src/Lucas_Howard_CV.yaml",
+        "${workspaceFolder}/src/Lucas_Howard_CV.yaml",
         "--pdf-path",
-        "rendercv_output/Lucas_Howard_CV.pdf",
+        "${workspaceFolder}/rendercv_output/Lucas_Howard_CV.pdf",
         "--markdown-path",
-        "README.md"
+        "${workspaceFolder}/README.md"
       ]
     },
     {
@@ -27,9 +26,9 @@
         "render",
         "${file}",
         "--pdf-path",
-        "rendercv_output/${fileBasenameNoExtension}.pdf",
+        "${workspaceFolder}/rendercv_output/${fileBasenameNoExtension}.pdf",
         "--markdown-path",
-        "docs/resumes/${fileBasenameNoExtension}.md"
+        "${workspaceFolder}/docs/resumes/${fileBasenameNoExtension}.md"
       ]
     }
   ]

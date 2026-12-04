@@ -4,75 +4,55 @@ on:
   push:
     branches:
       - main
-  workflow_call: # to make the workflow triggerable from other workflows (release.yaml)
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "requirements.txt"
+      - ".github/workflows/rendercv.yaml"
+  pull_request: # render-only check so broken YAML is caught before merge
+  workflow_dispatch:
+  workflow_call: # used by release.yaml
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: rendercv-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   rendercv:
     name: RenderCV
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+          cache: pip
       - name: Install RenderCV
-        run: |
-          pip install -r requirements.txt
+        run: pip install -r requirements.txt
       - name: RenderCV
-        run: |
-          mkdir -p rendercv_output docs/resumes
-
-          main_cv="src/Lucas_Howard_CV.yaml"
-          if [ ! -f "$main_cv" ]; then
-            echo "Main resume file not found: $main_cv"
-            exit 1
-          fi
-
-          # Only the main resume updates README.md.
-          rendercv render "$main_cv" \
-            --pdf-path "../rendercv_output/Lucas_Howard_CV.pdf" \
-            --markdown-path "../README.md"
-
-          variant_count=0
-          for cv_file in src/resumes/*_CV.yaml; do
-            if [ ! -f "$cv_file" ]; then
-              continue
-            fi
-
-            cv_name=$(basename "$cv_file" .yaml)
-            rendercv render "$cv_file" \
-              --pdf-path "../../rendercv_output/${cv_name}.pdf" \
-              --markdown-path "../../docs/resumes/${cv_name}.md"
-
-            variant_count=$((variant_count + 1))
-          done
-
-          if [ "$variant_count" -eq 0 ]; then
-            echo "No variant resumes found in src/resumes."
-          else
-            echo "Rendered $variant_count variant resume(s)."
-          fi
+        run: bash scripts/render.sh
       - name: Upload rendercv_output as an artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: RenderCV Output
-          path: rendercv_output
-      - uses: dorny/paths-filter@v3
-        id: changes
-        with:
-          base: HEAD
-          filters: |
-            cv:
-              - 'README.md'
-              - 'docs/resumes/**/*.md'
+          path: rendercv_output/*_CV.pdf
+          if-no-files-found: error
+      # Only commit rendered output for pushes to main. Tag builds (release.yaml)
+      # run on a detached HEAD and pull requests must not push.
       - name: Push the changes
-        if: steps.changes.outputs.cv == 'true'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          git config --global user.name "${{ github.actor }}"
-          git config --global user.email "${{ github.actor }}@users.noreply.github.com"
-          git add -A
+          git add README.md Lucas_Howard_CV.pdf docs/resumes
+          if git diff --cached --quiet; then
+            echo "Rendered output unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "render the latest CV"
           git push

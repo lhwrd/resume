@@ -4,30 +4,28 @@ on:
   push:
     tags:
       - "*" # Any tag pushed to the repository
-      
+
 permissions:
   contents: write
-  
+
 jobs:
   call_rendercv_workflow:
     name: RenderCV
     uses: ./.github/workflows/rendercv.yaml
 
-  build:
+  release:
     needs: call_rendercv_workflow
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
       - name: Download RenderCV Output
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: RenderCV Output
           path: rendercv_output
       - name: Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
-          files: |
-            rendercv_output/*_CV.pdf
+          files: rendercv_output/*_CV.pdf
+          fail_on_unmatched_files: true
           generate_release_notes: true
           make_latest: true

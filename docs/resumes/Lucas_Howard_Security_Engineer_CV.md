@@ -35,7 +35,7 @@ Jan 2023 – present
 
 
 
-3 years 10 months
+4 years
 
 - Built and maintained a shared Python package with CI/CD pipelines, unit testing, and integration tests — including validation that Quarto template notebooks render correctly — ensuring production reliability and enabling other analysts to contribute confidently to shared tooling.
 
